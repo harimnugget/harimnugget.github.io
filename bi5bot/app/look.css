@@ -129,3 +129,9 @@ select.in{width:100%;cursor:pointer}
 .ew{display:grid;gap:2px;margin:4px 0 10px;padding:12px 14px;border-radius:12px;background:var(--carrot-bg);color:var(--carrot-fg)}
 .ew small{font-size:12px;line-height:16px}.ew b{font-size:20px;line-height:26px;color:var(--ink)}
 .seg button{white-space:nowrap;padding:0 12px}
+/* 로그인 전 캐릭터: 별 대신 도는 로딩 그림 (하림 요청 2026-12-28). 색은 글자색을 따라 다크 모드에서도 보임 */
+#me{position:relative}
+#me.wait{background-image:none!important}
+#me.wait::before{content:"";position:absolute;inset:14%;background:var(--ink);-webkit-mask:url(../assets/spinner.svg) center/contain no-repeat;mask:url(../assets/spinner.svg) center/contain no-repeat;animation:me-spin 1s steps(12) infinite}
+@keyframes me-spin{to{rotate:360deg}}
+@media (prefers-reduced-motion:reduce){#me.wait::before{animation-duration:3s}}

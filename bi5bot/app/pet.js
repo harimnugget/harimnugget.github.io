@@ -121,7 +121,7 @@ const V = {
   set() {
     const k = info.mac ? '⌘⌥⇧' : 'Ctrl+Alt+Shift+';
     return head('캐릭터 설정') + `<div class="f"><span class="lab">캐릭터 크기</span>${chips('size', SIZES.map(v => [v, SIZE_LABEL[v]]), prefs.size)}</div><div class="f"><span class="lab">진하기</span>${chips('opacity', OPACITIES.map(o => [o, o + '%']), prefs.opacity)}</div>`
-      + `<div class="f"><span class="lab">캐릭터 그림</span><div class="btns"><button data-do="pick">이미지 고르기</button>${info.image ? `<button data-do="unpick">${myPic() ? '내 캐릭터로' : '기본 별로'}</button>` : ''}</div><p class="note">배경이 투명한 PNG나 GIF가 가장 자연스러워요. 움직이는 GIF도 돼요. 10MB 이하.</p><p class="note" id="err" role="alert"></p></div>`
+      + `<div class="f"><span class="lab">캐릭터 그림</span><div class="btns"><button data-do="pick">이미지 고르기</button>${info.image ? `<button data-do="unpick">${myPic() ? '내 캐릭터로' : '기본 그림으로'}</button>` : ''}</div><p class="note">배경이 투명한 PNG나 GIF가 가장 자연스러워요. 움직이는 GIF도 돼요. 10MB 이하.</p><p class="note" id="err" role="alert"></p></div>`
       + `<div class="f"><span class="lab">구글 로그인</span>${calSt.loggedIn ? `<div class="btns"><button data-do="logout">로그아웃</button></div><p class="note">${meLabel ? esc(meLabel) + '(으)로 ' : ''}로그인돼 있어요. 다른 지메일로 바꾸려면 로그아웃한 뒤 다시 로그인해 주세요.</p>` : '<div class="btns"><button data-go="login">로그인하기</button></div>'}</div>`
       + (info.shortcuts ? `<p class="note">단축키: 숨기기 <kbd>${k}↓</kbd> · 보이기 <kbd>${k}↑</kbd></p>` : `<p class="note">단축키를 쓸 수 없어요: 다른 앱이 이미 ${k}↓ 또는 ${k}↑를 사용 중이에요. 숨기기와 보이기는 메뉴에서 할 수 있어요.</p>`);
   },
@@ -166,9 +166,10 @@ function applyPrefs() {
   const me = $('#me');
   me.style.width = prefs.size + 'px';
   me.style.height = charHeight(prefs.size) + 'px';
-  // 고른 그림 > 내 팀원 캐릭터 > 기본 별
+  // 고른 그림 > 내 팀원 캐릭터 > 로딩 그림 (로그인 전이나 누구인지 모를 때. 별은 헷갈려서 뺌, 하림 요청 2026-12-28)
   const pic = info.image || myPic();
   me.style.backgroundImage = pic ? `url("${pic}")` : '';
+  me.classList.toggle('wait', !pic);
   // 설정한 진하기는 닫혀 있을 때만. 열면 100%, 설정 창에서는 미리 보기로
   me.style.opacity = view === 'closed' || view === 'set' ? prefs.opacity / 100 : 1;
 }
