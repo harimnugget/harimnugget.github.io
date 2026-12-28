@@ -1,5 +1,6 @@
 // 캐릭터 화면. 화면과 문구는 prototype/index.html 이 기준이다.
 // 클릭: 캐릭터 위 말풍선(인사·오늘 일정·바둑판 메뉴) 열고 닫기. 바둑판에서 고른 화면은 캐릭터 왼쪽 창(패널)에 / 끌기: 위치 이동 / 우클릭: 메뉴 (캐릭터 설정은 메뉴에서)
+import { greet } from '../src/greet.js';
 import { key, toD, md, add, weekOf, monthOf, round30, nextWork, startMsg, endMsg, parse } from '../src/attendance.js';
 import { SIZES, OPACITIES, charHeight } from './layout.js';
 import { TEAM } from './config.js';
@@ -28,7 +29,9 @@ let view = 'closed', draft = {}, saidNote = '';
 let meLabel = '', isAdmin = false, whoErr = '', skipLogin = false;
 // 팀원 확인. 내 캐릭터 옮기기: 외부 칸에 놓으면 장소를 묻고(askOut, place), 실패하면 moveErr
 let teamSt = { reports: null, error: '' };
-const hi = () => saidNote || (meLabel ? meLabel.replace(/\d+$/, '') + '님, 방가방가!' : '안녕하세요!');
+// 인사말: 말풍선을 열 때마다 시간대 문구 중 하나를 무작위로 (src/greet.js)
+let greetPick = Math.random();
+const hi = () => saidNote || greet(meLabel ? meLabel.replace(/\d+$/, '') : '', new Date().getHours(), () => greetPick);
 let data = { records: {}, plan: {} }, prefs = { size: 120, opacity: 100 }, info = {};
 const rec = () => data.records[today()] || null;
 
@@ -130,8 +133,10 @@ const V = {
   set() {
     const k = info.mac ? '⌘⌥⇧' : 'Ctrl+Alt+Shift+';
     const SRC = [['team', '팀 캘린더'], ['mine', '개인 캘린더'], ['both', '같이 보기']];
-    return head('설정') + (calSt.loggedIn ? `<div class="f"><span class="lab">오늘 일정에 보일 일정</span>${chips('vsToday', SRC, vs.today)}</div><div class="f"><span class="lab">일정 보기를 열 때</span>${chips('vsList', SRC, vs.list)}${chips('vsCal', [['month', '월간'], ['week', '주간']], vs.cal)}</div>` : '') + `<div class="f"><span class="lab">캐릭터 크기</span>${chips('size', SIZES.map(v => [v, SIZE_LABEL[v]]), prefs.size)}</div><div class="f"><span class="lab">진하기</span>${chips('opacity', OPACITIES.map(o => [o, o + '%']), prefs.opacity)}</div>`
-      + `<div class="f pic"><span class="lab">캐릭터 그림</span><div class="btns"><button data-do="pick">이미지 고르기</button>${info.image ? `<button data-do="unpick">${myPic() ? '내 캐릭터로' : '기본 그림으로'}</button>` : ''}</div><p class="note">배경이 투명한 PNG나 GIF가 가장 자연스러워요. 움직이는 GIF도 돼요. 10MB 이하.</p><p class="note" id="err" role="alert"></p></div>`
+    const box = (id, name, sum, body) => `<details class="extra" id="${id}"${draft[id] ? ' open' : ''}><summary><span>${name}</span><small>${sum}</small></summary>${body}</details>`;
+    const sl = v => SRC.find(x => x[0] === v)[1];
+    return head('설정') + (calSt.loggedIn ? box('sv', '보기 설정', '', `<div class="f"><span class="lab">오늘 일정에 보일 일정</span>${chips('vsToday', SRC, vs.today)}</div><div class="f"><span class="lab">일정 보기를 열 때</span>${chips('vsList', SRC, vs.list)}${chips('vsCal', [['month', '월간'], ['week', '주간']], vs.cal)}</div>`) : '') + box('sc', '캐릭터 설정', '', `<div class="f"><span class="lab">캐릭터 크기</span>${chips('size', SIZES.map(v => [v, SIZE_LABEL[v]]), prefs.size)}</div><div class="f"><span class="lab">진하기</span>${chips('opacity', OPACITIES.map(o => [o, o + '%']), prefs.opacity)}</div>`
+      + `<div class="f pic"><span class="lab">캐릭터 그림</span><div class="btns"><button data-do="pick">이미지 고르기</button>${info.image ? `<button data-do="unpick">${myPic() ? '내 캐릭터로' : '기본 그림으로'}</button>` : ''}</div><p class="note">배경이 투명한 PNG나 GIF가 가장 자연스러워요. 움직이는 GIF도 돼요. 10MB 이하.</p><p class="note" id="err" role="alert"></p></div>`)
       + `<div class="f"><span class="lab">구글 로그인</span>${calSt.loggedIn ? `<div class="btns"><button data-do="logout">로그아웃</button></div><p class="note">${meLabel ? esc(meLabel) + '(으)로 ' : ''}로그인돼 있어요. 다른 지메일로 바꾸려면 로그아웃한 뒤 다시 로그인해 주세요.</p>` : '<div class="btns"><button data-go="login">로그인하기</button></div>'}</div>`
       + (info.shortcuts ? `<p class="note">단축키: 숨기기 <kbd>${k}↓</kbd> · 보이기 <kbd>${k}↑</kbd></p>` : `<p class="note">단축키를 쓸 수 없어요: 다른 앱이 이미 ${k}↓ 또는 ${k}↑를 사용 중이에요. 숨기기와 보이기는 메뉴에서 할 수 있어요.</p>`);
   },
@@ -273,6 +278,7 @@ async function resizing(fn) {
 
 async function go(v) {
   saidNote = '';
+  if (view === 'closed' && v !== 'closed') greetPick = Math.random();
   if (v === 'closed') {
     if (view === 'closed') return;
     if (view === 'alert') alertEv = null;
@@ -523,7 +529,7 @@ $('#panel').addEventListener('click', e => {
     $('#panel').querySelector(`[data-set="${k}"][data-v="${v}"]`)?.focus({ preventScroll: true });
   }
 });
-$('#panel').addEventListener('toggle', e => { if (e.target.id === 'extra') draft.extraOpen = e.target.open; if (e.target.id === 'kp') draft.kpOpen = e.target.open; }, true);
+$('#panel').addEventListener('toggle', e => { if (e.target.id === 'extra') draft.extraOpen = e.target.open; if (e.target.id === 'kp') draft.kpOpen = e.target.open; if (e.target.id === 'sv' || e.target.id === 'sc') draft[e.target.id] = e.target.open; }, true);
 // 팀원 확인: 내 캐릭터 끌어다 놓기
 $('#panel').addEventListener('dragstart', e => { if (!e.target.closest?.('[data-me]')) return; e.dataTransfer.setData('text/plain', 'me'); e.dataTransfer.effectAllowed = 'move'; document.body.classList.add('moving'); });
 $('#panel').addEventListener('dragend', () => { document.body.classList.remove('moving'); document.querySelectorAll('.grp.over').forEach(g => g.classList.remove('over')); });
