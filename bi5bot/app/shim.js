@@ -4,7 +4,7 @@
 // - Supabase: 구글 ID 토큰으로 들어가고, Supabase 로그인 유지 토큰(refresh_token)으로 계속 씀
 // - 팀즈: 워크플로 주소는 Supabase 서버 기능(teams-post)에만 있다. 페이지에는 넣지 않는다 (누구나 페이지 코드를 볼 수 있어서)
 // - 근태 기록: 이 휴대폰 브라우저(localStorage)에. 컴퓨터에서 한 보고는 Supabase에서 채운다(mergeMine)
-import { SUPABASE_URL, SUPABASE_KEY, TEAM, TEAM_CALENDAR_ID, ROOM_URL, NOTION_URL, GOOGLE_WEB_CLIENT_ID, WEB_URL } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, TEAM, TEAM_CALENDAR_ID, ROOM_URL, EW_URL, NOTION_URL, GOOGLE_WEB_CLIENT_ID, WEB_URL } from './config.js';
 import { fromGoogle, toGoogle, patchBody, SCOPE, TZ } from '../src/calendar.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -145,6 +145,7 @@ window.pet = {
   pickImage: async () => ({ ok: false, error: '휴대폰에서는 캐릭터 그림을 바꿀 수 없어요. 컴퓨터 앱에서 바꿔 주세요.' }),
   resetImage: async () => true,
   openRoom: () => window.open(ROOM_URL, '_blank'),
+  openEw: () => window.open(EW_URL, '_blank'),
   openNotion: () => window.open(NOTION_URL, '_blank'),
   whoami: () => ok(async () => {
     const s = await session();

@@ -3,7 +3,7 @@
 export const GREETS = {
   morning: ['{n}님, 방가방가!', '{n}님, 오늘도 화이팅!'],                       // ~ 12시
   day: ['{n}님, 오후도 화이팅!', '우와 {n}님이다!', '저 부르셨어요?'],            // 12시 ~ 18시
-  night: ['{n}님, 늦게까지 화이팅!', '저녁은 드셨죠?', '{n}님, 얼른 퇴근하셔요!ㅠㅠ'], // 18시 ~
+  night: ['{n}님, 늦게까지 화이팅!', '저녁은 드셨죠?', '퇴근까지 으쌰으쌰'], // 18시 ~
 };
 export const band = h => (h < 12 ? 'morning' : h < 18 ? 'day' : 'night');
 export function greet(name, hour, rnd = Math.random) {

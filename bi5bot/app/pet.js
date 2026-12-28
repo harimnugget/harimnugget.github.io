@@ -29,6 +29,8 @@ let view = 'closed', draft = {}, saidNote = '';
 let meLabel = '', isAdmin = false, whoErr = '', skipLogin = false;
 // 팀원 확인. 내 캐릭터 옮기기: 외부 칸에 놓으면 장소를 묻고(askOut, place), 실패하면 moveErr
 let teamSt = { reports: null, error: '' };
+// 받침에 따라 '으로'/'로' (받침 없거나 ㄹ이면 '로')
+const ro = w => { const c = (w || '').trim().slice(-1).charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 && c % 28 && c % 28 !== 8 ? '으로' : '로'; };
 // 인사말: 말풍선을 열 때마다 시간대 문구 중 하나를 무작위로 (src/greet.js)
 let greetPick = Math.random();
 const hi = () => saidNote || greet(meLabel ? meLabel.replace(/\d+$/, '') : '', new Date().getHours(), () => greetPick);
@@ -238,8 +240,11 @@ render.sayOnly = () => alertBox() + `<button class="gear notion" data-notion ari
 // ── 회의실 알림: 위치에 'n층'이 있는 일정, 시작 10분 전 ~ 시작 15분 뒤 ──
 // 체크된 사람(없으면 기록한 사람)에게만. 오늘 일정은 5분마다 새로 읽고, 30초마다 확인
 let alertList = [], alertEv = null;
+// EW 알림: 금요일 오후 4시부터 하루 한 번 (하림 요청 2026-12-28). 회의실·법인카드 알림과 겹치면 그 위에 따로 뜬다
+let ewAlert = false;
+const ewBox = () => ewAlert ? `<div class="room ewpop"><p><b>이번주 EW 등록 다 하셨나요?</b></p><button class="tog" data-ew>EW 등록하러 가기${ic('go')}</button></div>` : '';
 const seenAlerts = new Set();
-const alertBox = () => alertEv?.card ? `<div class="room"><p><b>오늘은 ${alertEv.card}차 법인카드 지결 마감일이에요.</b></p><p class="note">법인카드 지결을 꼭 마무리해주세요!</p></div>` : alertEv ? `<div class="room"><p><b>회의실을 등록해주세요!</b></p><p class="note">${esc(alertEv.title)}</p><button class="tog" data-room>회의실 예약하러 가기${ic('go')}</button></div>` : '';
+const alertBox = () => ewBox() + (alertEv?.card ? `<div class="room"><p><b>오늘은 ${alertEv.card}차 법인카드 지결 마감일이에요.</b></p><p class="note">법인카드 지결을 꼭 마무리해주세요!</p></div>` : alertEv ? `<div class="room"><p><b>회의실을 등록해주세요!</b></p><p class="note">${esc(alertEv.title)}</p><button class="tog" data-room>회의실 예약하러 가기${ic('go')}</button></div>` : '');
 async function refreshAlerts() {
   if (!calSt.loggedIn || !meLabel) return;
   const r = await pet.cal.list(today(), today());
@@ -247,9 +252,26 @@ async function refreshAlerts() {
 }
 function dropAlert() {
   alertEv = null;
-  if (view === 'alert') go('closed'); else if (view !== 'closed') $('#say').innerHTML = render.sayOnly();
+  showAlerts();
+}
+function dropEw() {
+  ewAlert = false;
+  showAlerts();
+}
+// 알림이 바뀌면 다시 그림. 남은 알림이 없으면 알림 말풍선을 닫음
+function showAlerts() {
+  if (view === 'alert' && !ewAlert && !alertEv) go('closed');
+  else if (view === 'alert') $('#say').innerHTML = alertBox(); else if (view !== 'closed') $('#say').innerHTML = render.sayOnly();
 }
 function checkAlerts() {
+  const now = T(), ewKey = 'ew-shown-' + today();
+  if (!ewAlert && now.getDay() === 5 && now.getHours() >= 16 && !localStorage.getItem(ewKey)) {
+    localStorage.setItem(ewKey, '1'); ewAlert = true;
+    if (view === 'closed') go('alert'); else showAlerts();
+  }
+  checkRoom();
+}
+function checkRoom() {
   const due = roomAlerts(alertList, meLabel, T());
   if (alertEv && (alertEv.card ? alertEv.date !== today() : !due.some(e => e.id === alertEv.id))) dropAlert();
   if (alertEv && !alertEv.card) return;
@@ -259,7 +281,7 @@ function checkAlerts() {
   if (e) { seenAlerts.add(e.id + e.date + e.time); alertEv = e; }
   else if (!alertEv && n && !localStorage.getItem(cardKey)) { localStorage.setItem(cardKey, '1'); alertEv = { card: n, date: today() }; }
   else return;
-  if (view === 'closed') go('alert'); else $('#say').innerHTML = render.sayOnly();
+  if (view === 'closed') go('alert'); else showAlerts();
 }
 
 // 창 크기를 바꾸는 동안은 화면을 잠깐 감춘다.
@@ -281,7 +303,7 @@ async function go(v) {
   if (view === 'closed' && v !== 'closed') greetPick = Math.random();
   if (v === 'closed') {
     if (view === 'closed') return;
-    if (view === 'alert') alertEv = null;
+    if (view === 'alert') { alertEv = null; ewAlert = false; }
     changedAt = performance.now();
     await resizing(async () => {
       view = 'closed'; render();
@@ -297,7 +319,7 @@ async function go(v) {
   if (v === 'team' && !meLabel) v = 'bubble';
   if (v === 'rules' && view !== 'rules') { const r = rec(); draft = { q: '', res: null, tab: 'ask', es: r?.time || '09:00', ee: r?.end || '18:00', er: r?.rest || 0, ewNL: r?.noLunch ? '1' : '', ex: 0, fromRec: !!r?.end }; }
   if (v === 'team') { teamSt = { reports: null, error: '' }; loadTeam(); }
-  if (view === 'alert') alertEv = null;
+  if (view === 'alert') { alertEv = null; ewAlert = false; }
   const opening = view === 'closed' || view === 'alert';
   if (v === 'in') { const pl = data.plan[today()] || {}; draft = { mode: pl.mode && pl.mode !== 'off' ? pl.mode : 'office', place: pl.place || '', time: round30(T(), true) }; }
   if (v === 'out') draft = { time: round30(T()), start: '09:00', mode: 'office', rest: 0, noLunch: '', next: [{ date: nextWork(today()), mode: 'office', time: '09:00' }] };
@@ -372,7 +394,7 @@ async function moveTo(mode, place = '') {
   }
   Object.assign(teamSt, { askOut: false, place: '', moveErr: '' });
   const r = rec(); if (r) { r.now = { mode, place: row.place }; await pet.save(data); }
-  saidNote = `지금 위치를 ${{ home: '재택으로', office: '회사로', out: row.place + '(으)로' }[mode]} 바꿨어요`;
+  saidNote = { home: '재택전환 했어요', office: '사무실 출근 했어요', out: row.place + ro(row.place) + ' 바꿨어요' }[mode];
   await loadTeam(); render();
 }
 
@@ -451,7 +473,7 @@ async function copy() {
   if (toTeams()) {
     btn.textContent = '팀즈에 올리는 중…';
     const t = await pet.teamsPost(kind, text);
-    teamsNote = t.ok ? '팀즈 근태 채널에 올렸어요!\n따로 붙여넣지 않아도 돼요' : `팀즈에 올리지 못했어요 (${t.code}).\n문구를 복사해 뒀으니 근태 채널에 붙여넣어 주세요`;
+    teamsNote = t.ok ? '출퇴근 보고 완료!' : `팀즈에 올리지 못했어요 (${t.code}).\n문구를 복사해 뒀으니 근태 채널에 붙여넣어 주세요`;
   }
   // 팀원 확인에 올리기 (로그인하고 팀원 표에 있을 때만). 실패해도 복사와 내 컴퓨터 기록은 그대로
   const rows = view === 'in' ? reportRows('in', data.records[today()]) : reportRows('out', data.records[today()], draft.next.map(n => ({ date: n.date, mode: n.mode, time: n.time, place: n.place || '' })));
@@ -625,6 +647,7 @@ $('#say').addEventListener('click', e => {
   else if (e.target.closest('#tog')) { evOpen = !evOpen; $('#tog').setAttribute('aria-expanded', evOpen); $('#evl').hidden = !evOpen; }
   else if (e.target.closest('[data-go="login"]')) go('login');
   else if (e.target.closest('[data-room]')) { pet.openRoom(); dropAlert(); }
+  else if (e.target.closest('[data-ew]')) { pet.openEw(); dropEw(); }
   else if (e.target.closest('[data-notion]')) pet.openNotion();
 });
 

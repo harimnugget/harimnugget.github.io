@@ -151,3 +151,5 @@ select.in{width:100%;cursor:pointer}
 [data-view=set] .extra>.f:last-child{padding-bottom:12px}
 /* 일정 보기 '오늘' 옆 칸: 높이를 '오늘'과 같게 */
 [data-view=list] .nav .src{height:28px;line-height:26px;padding-top:0;padding-bottom:0}
+/* 금요일 EW 알림: 다른 알림과 겹치면 맨 위에, 아래와 선으로 구분 (하림 요청 2026-12-28) */
+.room.ewpop+*{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}

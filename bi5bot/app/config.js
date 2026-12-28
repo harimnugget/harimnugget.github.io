@@ -16,6 +16,8 @@ export const TEAM = [
   { label: '소이', name: '강소이', pic: 'soy' },
 ];
 // 회의실 예약 페이지 (위치에 'n층'이 있는 일정 10분 전 알림의 버튼)
+// EW(사내 근무 기록) 등록 페이지. 금요일 오후 4시 알림의 버튼이 연다 (하림 요청 2026-12-28)
+export const EW_URL = 'https://ew.unives.kr/Home';
 export const ROOM_URL = 'https://npm.unives.kr/Reservation/MeetingRoomUniv';
 // 팀 공유 노션 (말풍선 톱니바퀴 옆 노션 아이콘, 하림 요청 2026-12-28)
 export const NOTION_URL = 'https://app.notion.com/p/authorrr/5-421610335dde80d693a5dffabd2aa976';
