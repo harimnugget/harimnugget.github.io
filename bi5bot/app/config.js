@@ -8,7 +8,7 @@ export const TEAM = [
   { label: '지윤', name: '김지윤', pic: 'jiyoon' },
   { label: '지은2', name: '김지은', pic: 'jieun2' },
   { label: '예지', name: '안예지', pic: 'yeji' },
-  { label: '하림', name: '하림', pic: 'harim' },
+  { label: '하림', name: '장하림', pic: 'harim' },
   { label: '주영', name: '조주영', pic: 'jooyoung' },
   { label: '지은1', name: '조지은', pic: 'jieun1' },
   { label: '현정', name: '최현정', pic: 'hyunjoung' },
@@ -22,7 +22,7 @@ export const NOTION_URL = 'https://app.notion.com/p/authorrr/5-421610335dde80d69
 // 휴대폰용 웹 페이지 (2026-12-28 하림 결정). 웹 페이지 주소와 구글 '웹 애플리케이션' 클라이언트 ID (비밀 아님)
 // Google Cloud의 웹 클라이언트에 승인된 리디렉션 URI로 WEB_URL을, 자바스크립트 원본으로 https://harimnugget.github.io를 넣는다
 export const WEB_URL = 'https://harimnugget.github.io/bi5bot/app/';
-export const GOOGLE_WEB_CLIENT_ID = '';
+export const GOOGLE_WEB_CLIENT_ID = '673719368870-slklfiiapbf43k39hc60te8i43udcjo5.apps.googleusercontent.com';
 // Supabase: 근태 보고를 모아 팀원 확인에 보여 준다. 공개용(publishable) 키라 앱에 넣어도 된다.
 // 누가 무엇을 쓰고 읽을지는 Supabase의 행 단위 보안(supabase/schema.sql)이 막는다
 export const SUPABASE_URL = 'https://jltpmjhgvlkligdbtlfp.supabase.co';
