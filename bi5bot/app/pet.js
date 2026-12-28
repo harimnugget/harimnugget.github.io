@@ -100,7 +100,7 @@ const V = {
     if (!S.reports) return h + '<p class="none">팀원 위치를 불러오는 중이에요</p>';
     const list = TEAM.map(p => ({ p, ...statusOf(p.label, S.reports, events.filter(e => !e.mine), today(), TEAM) }));
     const t = x => (x.time || '').replace(/^0/, '');
-    const sub = x => x.st === 'off' ? '휴가' : x.st === 'none' ? '출근 전' : x.st === 'done' ? t(x) + ' 퇴근' : x.st === 'out' ? (x.place || '외부') + (x.planned ? ' 예정' : '') : t(x) + (x.planned ? ' 예정' : '부터');
+    const sub = x => x.st === 'off' ? '휴가' : x.st === 'none' ? (x.planned && x.time ? t(x) + ' 출근 예정' : '출근 전') : x.st === 'done' ? t(x) + ' 퇴근' : x.st === 'out' ? (x.place || '외부') + (x.planned ? ' 예정' : '') : t(x) + (x.planned ? ' 예정' : '부터');
     // 출근 보고를 한 뒤(퇴근 전)에는 내 캐릭터를 끌어 재택·회사·외부 칸에 놓아 지금 위치를 바꿀 수 있다 (하림 요청 2026-12-28)
     const mine = list.find(x => x.p.label === meLabel), canMove = !!mine && ['home', 'office', 'out'].includes(mine.st) && !mine.planned;
     const card = x => { const pic = info.team?.[x.p.label]?.[picState(x.st)], me = canMove && x === mine; return `<div class="tm${me ? ' mine' : ''}"${me ? ' draggable="true" data-me title="끌어서 다른 칸에 놓으면 지금 위치가 바뀌어요"' : ''}>${pic ? `<img src="${esc(pic)}" alt="" draggable="false">` : '<i class="star"></i>'}<b>${esc(x.p.label)}</b><small>${esc(sub(x))}</small></div>`; };

@@ -5,7 +5,7 @@ import { findPeople } from "./people.js";
 // team: app/config.js의 TEAM (제목 속 이름을 찾을 때)
 // 결과 st: home(재택) office(회사) out(외부) off(휴가) done(퇴근) none(출근 전)
 // move: 출근한 뒤 팀원 확인 화면에서 내 캐릭터를 끌어 옮긴 지금 위치 (하림 요청 2026-12-28)
-// 순서: 그날 출근·퇴근 보고(옮긴 위치 포함, 마지막 것) > 캘린더 연차(여러 날이면 그 기간 모두) > 전날 퇴근 때 적은 계획 > 출근 전
+// 순서: 그날 출근·퇴근 보고(옮긴 위치 포함, 마지막 것) > 캘린더 연차(여러 날이면 그 기간 모두) > 전날 퇴근 때 적은 계획(출근 전 칸에 '예정') > 출근 전
 // 연차 일정의 사람: 체크한 사람. 캘린더에서 직접 적어 체크가 없으면 제목 속 이름("하림 연차", "김지은 휴가")
 export const whoOf = (e, team) => e.people?.length ? e.people : team ? findPeople(e.title || '', team).people : [];
 export function statusOf(label, reports, events, date, team) {
@@ -19,7 +19,8 @@ export function statusOf(label, reports, events, date, team) {
   }
   if (events.some(e => e.type === '연차' && e.date <= date && date <= (e.endDate || e.date) && whoOf(e, team).includes(label))) return { st: 'off' };
   const plan = last(['plan']);
-  if (plan) return plan.mode === 'off' ? { st: 'off' } : { st: plan.mode, place: plan.place, time: plan.start_time, planned: true };
+  // 계획만 있고 아직 출근 보고 전이면 '출근 전' 칸에 "10:00 출근 예정" (하림 요청 2026-12-28. 그 전엔 계획한 칸에 보였음)
+  if (plan) return plan.mode === 'off' ? { st: 'off' } : { st: 'none', plan: plan.mode, place: plan.place, time: plan.start_time, planned: true };
   return { st: 'none' };
 }
 
