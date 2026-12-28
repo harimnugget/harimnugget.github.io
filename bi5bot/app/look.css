@@ -133,7 +133,12 @@ select.in{width:100%;cursor:pointer}
 .ew small{font-size:12px;line-height:16px}.ew b{font-size:20px;line-height:26px;color:var(--ink)}
 .seg button{white-space:nowrap;padding:0 12px;text-align:center}
 .head .seg{grid-template-columns:repeat(2,minmax(max-content,1fr))}
-.src{margin:2px 0 6px}.src .chips{gap:4px}.src .chips button{min-height:28px;padding:0 10px;font-size:13px}
+/* 일정 보기 설정: '오늘' 옆 고르기 칸 (하림 요청 2026-12-28) */
+.nav .src{margin-left:auto;flex:none;width:auto;height:36px;padding:0 26px 0 10px;border:1px solid var(--line);border-radius:9999px;background:var(--surf) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868b94' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 9px center/12px no-repeat;-webkit-appearance:none;appearance:none;font-size:13px;font-weight:500;cursor:pointer}
+.nav .src+.tod{margin-left:6px}
+.nav:has(.src) button:not(.tod){width:34px}.nav:has(.src) button:first-child{margin-left:-8px}.nav:has(.src) h2{font-size:16px;flex:none}
+/* 접기 안 버튼은 접기 바탕보다 밝게 (하림 요청 2026-12-28) */
+.extra .chips button:not([aria-pressed=true]){background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
 /* 로그인 전 캐릭터: 별 대신 도는 로딩 그림 (하림 요청 2026-12-28). 색은 글자색을 따라 다크 모드에서도 보임 */
 #me{position:relative}
 #me.wait{background-image:none!important}
