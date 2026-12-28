@@ -13,3 +13,30 @@ body[data-open] .panel{order:2;width:100%!important;max-width:520px;margin:0;ali
 /* 컴퓨터 앱에만 있는 것: 캐릭터 그림 바꾸기, 단축키 안내 */
 [data-view=set] .f:nth-of-type(3),[data-view=set]>.note:last-child{display:none}
 .in,textarea.in{font-size:16px} /* 아이폰이 글자 칸을 누를 때 화면을 키우지 않게 */
+
+/* 휴대폰 다듬기 (하림 요청 2026-12-28: 겹침, 긴 스크롤, 큰 글자·버튼) */
+html{-webkit-text-size-adjust:100%}
+.dock{padding:calc(10px + env(safe-area-inset-top)) 10px calc(64px + env(safe-area-inset-bottom))}
+/* 아이폰 날짜·시간 칸이 화면 밖으로 넘치던 것 */
+input[type=date].in,input[type=time].in{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;text-align:left}
+input[type=date].in::-webkit-date-and-time-value,input[type=time].in::-webkit-date-and-time-value{text-align:left}
+/* 창을 열면 캐릭터·인사말·오늘 일정은 숨기고 메뉴 다섯 칸만 위에 고정 */
+body:has(#panel:not([hidden])) #me{display:none}
+body:has(#panel:not([hidden])) .say>:not(.tiles){display:none}
+body:has(#panel:not([hidden])) .say{position:sticky;top:0;z-index:5;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;margin:calc(-10px - env(safe-area-inset-top)) -10px 0;width:calc(100% + 20px)!important;max-width:none;border-radius:0 0 16px 16px}
+body:has(#panel:not([hidden])) .say .tiles{margin:0}
+body:has(#panel:not([hidden])) .tile{padding:4px 0;gap:2px}
+body:has(#panel:not([hidden])) .tile i{width:28px;height:28px;border-radius:9px}
+body:has(#panel:not([hidden])) .tile i .ico{width:17px;height:17px}
+body:has(#panel:not([hidden])) .tile small{display:none}
+/* 창 안을 촘촘하게 */
+body[data-open] .panel{padding:14px 14px 16px;border-radius:16px}
+.panel h1{font-size:17px;line-height:22px}
+.panel .f{margin:0 0 10px}
+.panel label,.panel .lab{font-size:13px;margin-bottom:4px}
+.panel .go{min-height:44px;font-size:16px}
+.panel .chips button,.panel .btns button{min-height:32px;padding:0 11px;font-size:14px}
+.panel .seg button{min-height:34px;font-size:14px}
+.panel .in{min-height:38px;padding:6px 10px;font-size:16px}
+.panel textarea.in{line-height:21px}
+.tm img,.tm .star{width:44px;height:44px}

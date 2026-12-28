@@ -192,9 +192,5 @@ window.pet = {
   onBlur: noop,
 };
 
-// 휴대폰에서 바둑판 칸을 누르면 아래에 열린 창으로 화면을 내린다
-addEventListener('DOMContentLoaded', () => {
-  const panel = document.getElementById('panel');
-  let was = true;
-  new MutationObserver(() => { if (was && !panel.hidden) panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); was = panel.hidden; }).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
-});
+// 휴대폰에서 바둑판 칸을 누르면 맨 위로 (창이 열리면 캐릭터·인사말은 숨고 메뉴 다섯 칸이 위에 고정됨, mobile.css)
+addEventListener('click', e => { if (e.target.closest?.('[data-tile]')) requestAnimationFrame(() => scrollTo({ top: 0 })); }, true);
