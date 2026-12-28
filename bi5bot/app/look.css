@@ -118,17 +118,22 @@ body[data-open] .say::after{left:calc(50% + var(--shift,0px));margin-left:-10px}
 .say .evs{max-height:220px;overflow:auto}
 /* 퇴근 보고의 '휴게시간·점없근' 접기 (하림 요청 2026-12-28) */
 .extra{margin:0 0 12px;border-radius:12px;background:var(--fill)}
-.extra summary{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;cursor:pointer;font-size:14px;font-weight:600;list-style:none}
+.extra summary{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 32px;cursor:pointer;font-size:14px;font-weight:600;list-style:none;white-space:nowrap}
+.extra summary>span{flex:none}
 .extra summary::-webkit-details-marker{display:none}
-.extra summary::after{content:"";margin-left:auto;width:7px;height:7px;border:solid var(--gray);border-width:0 2px 2px 0;rotate:45deg;translate:0 -2px;transition:rotate .15s}
+.extra summary::after{content:"";position:absolute;right:14px;top:50%;margin-top:-5px;width:7px;height:7px;border:solid var(--gray);border-width:0 2px 2px 0;rotate:45deg;translate:0 -2px;transition:rotate .15s}
 .extra[open] summary::after{rotate:225deg;translate:0 2px}
-.extra summary small{font-weight:400;color:var(--sub);font-size:13px}
+.extra summary small{font-weight:400;color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.extra summary small:empty{display:none}
+#kp .chips{justify-content:center}
 .extra>.f{padding:0 12px}.extra>.f:last-child{padding-bottom:10px;margin-bottom:0}
 select.in{width:100%;cursor:pointer}
 /* EW 계산 결과 */
 .ew{display:grid;gap:2px;margin:4px 0 10px;padding:12px 14px;border-radius:12px;background:var(--carrot-bg);color:var(--carrot-fg)}
 .ew small{font-size:12px;line-height:16px}.ew b{font-size:20px;line-height:26px;color:var(--ink)}
-.seg button{white-space:nowrap;padding:0 12px}
+.seg button{white-space:nowrap;padding:0 12px;text-align:center}
+.head .seg{grid-template-columns:repeat(2,minmax(max-content,1fr))}
+.src{margin:2px 0 6px}.src .chips{gap:4px}.src .chips button{min-height:28px;padding:0 10px;font-size:13px}
 /* 로그인 전 캐릭터: 별 대신 도는 로딩 그림 (하림 요청 2026-12-28). 색은 글자색을 따라 다크 모드에서도 보임 */
 #me{position:relative}
 #me.wait{background-image:none!important}

@@ -36,6 +36,9 @@ const rec = () => data.records[today()] || null;
 let events = [], evOpen = false, cal = 'month', calDay = today(), editing = null, delAsk = null, afterLogin = 'bubble';
 const calSt = { loggedIn: false, loading: 0, error: '' };
 // 그날 일정: 여러 날 일정은 기간 안의 모든 날에. 종일 먼저, 그다음 시각 순
+// 일정 보기의 보기 설정: 팀 캘린더·개인 캘린더·같이 보기 (하림 요청 2026-12-28, 처음엔 팀. 고른 값은 기억)
+let calSrc = localStorage.getItem('bi5-calsrc') || 'team';
+const vevs = k => evs(k).filter(e => calSrc === 'both' || (calSrc === 'mine') === !!e.mine);
 const evs = k => events.filter(e => e.date <= k && k <= (e.endDate || e.date)).sort((a, b) => (a.date < k ? '' : a.time).localeCompare(b.date < k ? '' : b.time));
 // 시각 표시: '15:00', '15:00~17:00', 여러 날이면 '12/12(토) 15:00 ~ 12/13(일) 11:00'
 const when = e => e.endDate ? `${md(e.date)}${e.time ? ' ' + e.time : ''} ~ ${md(e.endDate)}${e.endTime ? ' ' + e.endTime : ''}` : e.time ? e.time + (e.endTime ? '~' + e.endTime : '') : '종일';
@@ -97,15 +100,15 @@ const V = {
   },
   add() {
     const d = draft;
-    return head(editing ? '일정 수정' : '일정 기록') + `<div class="f"><label for="line">한 줄로 적어주세요</label><input class="in" id="line" value="${esc(d.line || '')}" placeholder="ex. 내일 오후 3시 정관장 미팅 하림, 지은2, 7층 스테디룸"><p class="note">자동으로 인식해 아래 내용을 채워줘요!</p></div>${editing ? '' : `<div class="f"><span class="lab">어디에 기록할까요?</span>${chips('cal', [['team', '팀 캘린더'], ['mine', '내 캘린더']], d.cal)}${d.cal === 'mine' ? '<p class="note">내 구글 캘린더에 들어가고, 나만 봐요.</p>' : ''}</div>`}<div class="f"><span class="lab">종류</span>${chips('type', ['연차', '회의', '미팅', '촬영', '기타'].map(x => [x, x]), d.type)}</div><div class="f"><span class="lab">사람</span>${people(d.people)}</div><div class="f"><label for="title">내용</label><input class="in" id="title" data-in="title" value="${esc(d.title)}"><p class="note" id="prev">${prev()}</p></div>${d.type === '연차' ? '' : `<div class="f"><label for="loc">위치 (선택)</label><input class="in" id="loc" data-in="loc" value="${esc(d.loc || '')}" placeholder="ex. 7층 스테디룸"><div id="rpick">${roomPick()}</div></div>`}<div class="two"><div class="f"><label for="date">날짜</label><input class="in" type="date" id="date" data-in="date" value="${d.date}"></div><div class="f"><label for="endDate">끝 날짜 (선택)</label><input class="in" type="date" id="endDate" data-in="endDate" value="${d.endDate || ''}"></div></div>${d.type === '연차' ? '<div class="f"><span class="lab">시간</span>종일</div>' : `<div class="two">${timeF('시간 (비우면 종일)', 'time', d.time)}${timeF('끝 시간 (선택)', 'endTime', d.endTime || '')}</div>`}<button class="go" data-do="saveEv">${editing ? '수정 저장' : '일정 저장'}</button><p class="note" id="err" role="alert"></p>`;
+    return head(editing ? '일정 수정' : '일정 기록') + `<div class="f"><label for="line">한 줄로 적어주세요</label><input class="in" id="line" value="${esc(d.line || '')}" placeholder="ex. 내일 오후 3시 정관장 미팅 하림, 지은2, 7층 스테디룸"><p class="note">자동으로 인식해 아래 내용을 채워줘요!</p></div>${editing ? '' : `<div class="f"><span class="lab">어디에 기록할까요?</span>${chips('cal', [['team', '팀 캘린더'], ['mine', '내 캘린더']], d.cal)}${d.cal === 'mine' ? '<p class="note">나만 보기용</p>' : ''}</div>`}<details class="extra" id="kp"${d.kpOpen ? ' open' : ''}><summary><span>종류·사람</span><small id="kpSum">${kpSum()}</small></summary><div class="f"><span class="lab">종류</span>${chips('type', ['연차', '회의', '미팅', '촬영', '기타'].map(x => [x, x]), d.type)}</div><div class="f"><span class="lab">사람</span>${people(d.people)}</div></details><div class="f"><label for="title">내용</label><input class="in" id="title" data-in="title" value="${esc(d.title)}"><p class="note" id="prev">${prev()}</p></div>${d.type === '연차' ? '' : `<div class="f"><label for="loc">위치 (선택)</label><input class="in" id="loc" data-in="loc" value="${esc(d.loc || '')}" placeholder="ex. 7층 스테디룸"><div id="rpick">${roomPick()}</div></div>`}<div class="two"><div class="f"><label for="date">날짜</label><input class="in" type="date" id="date" data-in="date" value="${d.date}"></div><div class="f"><label for="endDate">끝 날짜 (선택)</label><input class="in" type="date" id="endDate" data-in="endDate" value="${d.endDate || ''}"></div></div>${d.type === '연차' ? '<div class="f"><span class="lab">시간</span>종일</div>' : `<div class="two">${timeF('시간 (비우면 종일)', 'time', d.time)}${timeF('끝 시간 (선택)', 'endTime', d.endTime || '')}</div>`}<button class="go" data-do="saveEv">${editing ? '수정 저장' : '일정 저장'}</button><p class="note" id="err" role="alert"></p>`;
   },
   list() {
-    const c = toD(calDay), wk = weekOf(calDay), mo = monthOf(calDay), mon = calDay.slice(0, 7), days = cal === 'week' ? wk : mo.filter(k => k.startsWith(mon)), any = days.some(k => evs(k).length);
+    const c = toD(calDay), wk = weekOf(calDay), mo = monthOf(calDay), mon = calDay.slice(0, 7), days = cal === 'week' ? wk : mo.filter(k => k.startsWith(mon)), any = days.some(k => vevs(k).length);
     const row = e => `<div class="ev"><span class="t-${TONE[e.type]}">${e.type}</span><div>${esc(e.title)}<small>${e.mine ? '내 캘린더 · ' : ''}${when(e)}${e.loc && !e.title.includes(`(${e.loc})`) ? ', ' + esc(e.loc) : ''}</small></div><button data-ed="${esc(e.id)}">수정</button>${delAsk === e.id ? `<button class="danger" data-rm="${esc(e.id)}">정말 삭제</button>` : `<button data-ask="${esc(e.id)}">삭제</button>`}</div>`;
-    const day = k => `<section class="wd${k === today() ? ' now' : ''}"><div class="wh"><h2>${md(k)}${k === today() ? ' <b class="t-carrot">오늘</b>' : ''}</h2><button data-go="add" data-on="${k}" aria-label="${md(k)} 일정 기록">${ic('plus')}</button></div>${evs(k).map(row).join('')}</section>`;
-    const cell = k => { const e = evs(k); return `<button class="cell${k.startsWith(mon) ? '' : ' dim'}${k === today() ? ' now' : ''}" data-pick="${k}" aria-pressed="${k === calDay}" aria-label="${md(k)}${k === today() ? ' 오늘' : ''} 일정 ${e.length}건"><b>${+k.slice(8)}</b>${e.slice(0, 2).map(x => `<span class="t-${TONE[x.type]}"><u>${esc(x.title)}</u></span>`).join('')}${e.length > 2 ? `<em>+${e.length - 2}</em>` : ''}</button>`; };
+    const day = k => `<section class="wd${k === today() ? ' now' : ''}"><div class="wh"><h2>${md(k)}${k === today() ? ' <b class="t-carrot">오늘</b>' : ''}</h2><button data-go="add" data-on="${k}" aria-label="${md(k)} 일정 기록">${ic('plus')}</button></div>${vevs(k).map(row).join('')}</section>`;
+    const cell = k => { const e = vevs(k); return `<button class="cell${k.startsWith(mon) ? '' : ' dim'}${k === today() ? ' now' : ''}" data-pick="${k}" aria-pressed="${k === calDay}" aria-label="${md(k)}${k === today() ? ' 오늘' : ''} 일정 ${e.length}건"><b>${+k.slice(8)}</b>${e.slice(0, 2).map(x => `<span class="t-${TONE[x.type]}"><u>${esc(x.title)}</u></span>`).join('')}${e.length > 2 ? `<em>+${e.length - 2}</em>` : ''}</button>`; };
     const state = calSt.error ? `<p class="note" id="err" role="alert">${esc(calSt.error)}</p>` : calSt.loading ? '<p class="none">일정을 불러오는 중이에요</p>' : any ? '' : '<p class="none">아직 등록된 일정이 없어요</p>';
-    return `<div class="head sm"><h1>일정 보기</h1><div class="seg" role="group" aria-label="보기 단위">${[['month', '월간'], ['week', '주간']].map(([v, l]) => `<button data-cal="${v}" aria-pressed="${cal === v}">${l}</button>`).join('')}</div><button class="x" data-go="closed" aria-label="닫기">${ic('x')}</button></div><div class="nav"><button data-mv="-1" aria-label="이전">${ic('back')}</button><h2>${cal === 'week' ? md(wk[0]) + ' ~ ' + md(wk[6]) : c.getFullYear() + '년 ' + (c.getMonth() + 1) + '월'}</h2><button data-mv="1" aria-label="다음">${ic('go')}</button><button class="tod" data-mv="0">오늘</button></div>` + state + (cal === 'week' ? wk.map(day).join('') : `<div class="mon">${[...'월화수목금토일'].map(x => `<i>${x}</i>`).join('')}${mo.map(cell).join('')}</div>${day(calDay)}`) + `<p class="end"><button class="go" data-go="add"${cal === 'month' ? ` data-on="${calDay}"` : ''}>${any ? '일정 추가' : '일정 기록하기'}</button></p>`;
+    return `<div class="head sm"><h1>일정 보기</h1><div class="seg" role="group" aria-label="보기 단위">${[['month', '월간'], ['week', '주간']].map(([v, l]) => `<button data-cal="${v}" aria-pressed="${cal === v}">${l}</button>`).join('')}</div><button class="x" data-go="closed" aria-label="닫기">${ic('x')}</button></div><div class="nav"><button data-mv="-1" aria-label="이전">${ic('back')}</button><h2>${cal === 'week' ? md(wk[0]) + ' ~ ' + md(wk[6]) : c.getFullYear() + '년 ' + (c.getMonth() + 1) + '월'}</h2><button data-mv="1" aria-label="다음">${ic('go')}</button><button class="tod" data-mv="0">오늘</button></div><div class="src">${chips('src', [['team', '팀 캘린더'], ['mine', '개인 캘린더'], ['both', '같이 보기']], calSrc)}</div>` + state + (cal === 'week' ? wk.map(day).join('') : `<div class="mon">${[...'월화수목금토일'].map(x => `<i>${x}</i>`).join('')}${mo.map(cell).join('')}</div>${day(calDay)}`) + `<p class="end"><button class="go" data-go="add"${cal === 'month' ? ` data-on="${calDay}"` : ''}>${any ? '일정 추가' : '일정 기록하기'}</button></p>`;
   },
   in() {
     const a = round30(T()), b = round30(T(), true), o = [...new Set([a, b])];
@@ -114,7 +117,7 @@ const V = {
   out() {
     const r = rec();
     return workHead() + (r ? '' : `<div class="f"><span class="lab">오늘 출근 기록이 없어요. 어디서 일했나요?</span>${chips('mode', modes, draft.mode)}</div>${timeF('출근 시각', 'start', draft.start)}`) + timeF('퇴근 시각', 'time', draft.time)
-      + `<details class="extra" id="extra"${draft.extraOpen || draft.rest || draft.noLunch ? ' open' : ''}><summary>휴게시간·점없근 <small id="exSum">${extraSum()}</small></summary><div class="f"><label for="rest">휴게시간</label>${hourPick('rest', 'data-in="rest"', 12, draft.rest)}</div><div class="f"><span class="lab">점심시간 없이 근무했나요?</span>${chips('noLunch', [['', '아니요'], ['1', '점없근']], draft.noLunch)}</div></details>`
+      + `<details class="extra" id="extra"${draft.extraOpen || draft.rest || draft.noLunch ? ' open' : ''}><summary><span>휴게시간·점없근</span><small id="exSum">${extraSum()}</small></summary><div class="f"><label for="rest">휴게시간</label>${hourPick('rest', 'data-in="rest"', 12, draft.rest)}</div><div class="f"><span class="lab">점심시간 없이 근무했나요?</span>${chips('noLunch', [['', '아니요'], ['1', '점없근']], draft.noLunch)}</div></details>`
       + draft.next.map((n, i) => `<div class="day"><div class="f"><label for="nd${i}">${i ? '그다음' : '다음'} 근무일 ${md(n.date)}</label><input class="in" type="date" id="nd${i}" data-n="${i}" data-k="date" value="${n.date}"></div><div class="f">${chips('n' + i, [...modes, ['off', '연차']], n.mode)}</div>${n.mode === 'off' ? '' : `<div class="f"><label for="nt${i}">시작 시각</label><input class="in" id="nt${i}" type="time" data-n="${i}" data-k="time" value="${n.time}"></div>`}${n.mode === 'out' ? `<div class="f"><label for="np${i}">어디로 가나요?</label><input class="in" id="np${i}" data-n="${i}" data-k="place" value="${esc(n.place || '')}" placeholder="코웨이 본사"></div>` : ''}</div>`).join('')
       + msgBox();
   },
@@ -131,12 +134,13 @@ const V = {
 const people = sel => `<div class="chips" role="group" aria-label="사람">${TEAM.map(p => `<button type="button" data-person="${esc(p.label)}" aria-pressed="${sel.includes(p.label)}">${esc(p.label)}</button>`).join('')}</div>`;
 const evOf = d => ({ time: d.type === '연차' ? '' : d.time, type: d.type, people: d.type === '연차' && !d.people.length && meLabel ? [meLabel] : d.people, content: d.title.trim() || (d.type === '연차' ? '연차' : ''), loc: d.type === '연차' ? '' : (d.loc || '') });
 const prev = () => { const t = makeTitle(evOf(draft)); return t ? '캘린더 제목: ' + esc(t) : ''; };
-const showPrev = () => { const el = $('#prev'); if (el) el.innerHTML = prev(); document.querySelectorAll('[data-person]').forEach(b => b.setAttribute('aria-pressed', draft.people.includes(b.dataset.person))); };
+const kpSum = () => esc([draft.type, draft.people?.join(', ')].filter(Boolean).join(' · '));
+const showPrev = () => { const el = $('#prev'); if (el) el.innerHTML = prev(); if ($('#kpSum')) $('#kpSum').innerHTML = kpSum(); document.querySelectorAll('[data-person]').forEach(b => b.setAttribute('aria-pressed', draft.people.includes(b.dataset.person))); };
 // 한 줄에서 찾은 사람 + 손으로 켠 사람 - 손으로 끈 사람
 const mergePeople = found => { draft.people = TEAM.map(p => p.label).filter(l => (found.includes(l) || draft.on.includes(l)) && !draft.off.includes(l)); };
 // 휴게시간은 누르면 목록이 열리는 칸 하나 (없음 ~ 12h, 0.5 단위). 퇴근 보고에서는 '휴게시간·점없근' 접기 안에 (하림 요청 2026-12-28)
 const hourPick = (id, attr, max, val) => `<select class="in" id="${id}" ${attr}>${halfHours(max).map(v => `<option value="${v}"${v === +val ? ' selected' : ''}>${hLabel(v)}</option>`).join('')}</select>`;
-const extraSum = () => [draft.rest ? draft.rest + 'h 휴게' : '', draft.noLunch ? '점없근' : ''].filter(Boolean).join(' · ') || '특별한 경우만 열어 주세요';
+const extraSum = () => [draft.rest ? draft.rest + 'h 휴게' : '', draft.noLunch ? '점없근' : ''].filter(Boolean).join(' · ');
 // EW 계산 (팀 규칙 칸 안, 하림 요청 2026-12-28)
 const ewOut = () => {
   const r = ewRange({ start: draft.es, end: draft.ee, rest: +draft.er, noLunch: !!draft.ewNL, extra: +draft.ex });
@@ -505,13 +509,14 @@ $('#panel').addEventListener('click', e => {
   else if (D.set) {
     const k = D.set, v = D.v;
     if (view === 'set') { prefs[k] = +v; applyPrefs(); pet.setPrefs(prefs); }
+    else if (k === 'src') { calSrc = v; localStorage.setItem('bi5-calsrc', v); }
     else if (/^n\d/.test(k)) { draft.next[+k.slice(1)].mode = v; planNext(); }
     else { draft[k] = v; if (k === 'type' && v === '연차' && !draft.title) draft.title = '연차'; }
     const y = $('#panel').scrollTop; render(); $('#panel').scrollTop = y;
     $('#panel').querySelector(`[data-set="${k}"][data-v="${v}"]`)?.focus({ preventScroll: true });
   }
 });
-$('#panel').addEventListener('toggle', e => { if (e.target.id === 'extra') draft.extraOpen = e.target.open; }, true);
+$('#panel').addEventListener('toggle', e => { if (e.target.id === 'extra') draft.extraOpen = e.target.open; if (e.target.id === 'kp') draft.kpOpen = e.target.open; }, true);
 // 팀원 확인: 내 캐릭터 끌어다 놓기
 $('#panel').addEventListener('dragstart', e => { if (!e.target.closest?.('[data-me]')) return; e.dataTransfer.setData('text/plain', 'me'); e.dataTransfer.effectAllowed = 'move'; document.body.classList.add('moving'); });
 $('#panel').addEventListener('dragend', () => { document.body.classList.remove('moving'); document.querySelectorAll('.grp.over').forEach(g => g.classList.remove('over')); });
