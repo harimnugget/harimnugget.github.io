@@ -1,0 +1,118 @@
+/* 전체를 작게 (하림 요청 2026-12-21). index.html의 모양 위에 덮어쓴다 (pet.js가 불러옴) */
+
+/* 화면 끝에서 창을 안으로 민 만큼 캐릭터와 말풍선 꼬리는 제자리로 */
+body[data-open] #me{translate:var(--shift,0px) 0}
+body[data-open] .say::after{margin-left:calc(-10px + var(--shift,0px))}
+
+/* 패널: 폭·여백·제목 */
+.panel{width:360px;padding:16px;border-radius:20px}
+.panel h1{font-size:18px;line-height:24px}
+.head{margin-bottom:10px}
+.head button{width:36px;height:36px}.head .ico{width:20px;height:20px}
+.head button:first-child{margin-left:-8px}.head .x{margin:-4px -6px -4px auto}
+
+/* 메인 메뉴 */
+.stat{padding:12px 14px;border-radius:14px}
+.stat p{font-size:13px;line-height:18px}.stat strong{font-size:16px;line-height:22px;margin:1px 0 10px}
+.two .go{min-height:40px;font-size:15px}
+.row{min-height:48px;gap:12px;padding:6px 8px;font-size:15px}
+.row i{width:36px;height:36px;border-radius:11px}.row i .ico{width:20px;height:20px}
+.row small{font-size:12px;line-height:16px}
+
+/* 입력 화면 공통: 항목 이름·버튼·칸을 작게 */
+.f{margin:0 0 12px}
+.f>label,.lab{font-size:13px;line-height:18px;margin-bottom:5px}
+.chips{gap:6px}
+.chips button,.btns button{min-height:32px;padding:0 12px;font-size:14px}
+.in{min-height:40px;padding:7px 12px;font-size:15px;border-radius:10px}
+textarea.in{line-height:22px}
+.go{min-height:44px;font-size:16px}
+.note{font-size:13px;line-height:18px;margin-top:5px}
+.day{padding-top:12px}
+
+/* 일정 기록: '한 줄로 적어주세요' 칸만 강조. 여기만 적어도 된다는 걸 보이게 */
+[data-view=add] .f:has(#line)>label{font-size:15px;line-height:20px;color:var(--carrot-fg)}
+#line{min-height:48px;font-size:16px;border:2px solid var(--carrot);background:var(--carrot-bg)}
+#line:focus{outline:2px solid var(--carrot);outline-offset:1px}
+#line::placeholder{color:var(--carrot-fg);opacity:.6}
+[data-view=add] .f:has(#line){margin-bottom:14px}
+[data-view=add] .f:has(#line) .note{color:var(--carrot-fg)}
+/* 그 아래 칸들은 확 작게 */
+[data-view=add] .f:not(:has(#line)){margin-bottom:8px}
+[data-view=add] .f:not(:has(#line))>label,[data-view=add] .f:not(:has(#line)) .lab{font-size:12px;line-height:16px;margin-bottom:3px;color:var(--sub)}
+[data-view=add] .f:not(:has(#line)) .chips{gap:4px}
+[data-view=add] .f:not(:has(#line)) .chips button{min-height:28px;padding:0 10px;font-size:13px}
+[data-view=add] .f:not(:has(#line)) .in{min-height:34px;padding:5px 10px;font-size:14px}
+[data-view=add] .f:not(:has(#line)) .note{font-size:12px;line-height:16px;margin-top:3px}
+[data-view=add] .two{gap:6px}
+[data-view=add] .go{margin-top:4px}
+
+/* 일정 보기: 날짜 제목도 작게 (하림 요청 2026-12-21) */
+.wh h2{font-size:15px;line-height:20px;margin:6px 0}
+.wh h2 b{font-size:11px;padding:1px 6px}
+[data-view=list] .nav h2{font-size:15px}
+
+/* 팀 규칙 */
+.ask .q{display:flex;gap:6px}
+.ask .q .in{flex:1;border:2px solid var(--carrot);background:var(--carrot-bg);min-height:44px}
+.ask .q .go{width:auto;min-height:44px;padding:0 14px;font-size:15px;flex:none}
+.ask .chips{margin-top:8px}.ask .chips button{min-height:28px;font-size:13px;padding:0 10px}
+.ans{background:var(--purple-bg);color:var(--ink);border-radius:14px;padding:12px 14px}
+.ans p{margin:0;font-weight:500;line-height:22px}
+.ans small{display:block;margin-top:6px;font-size:12px;color:var(--purple-fg)}
+.ans blockquote{margin:8px 0 0;font-size:13px;line-height:19px;color:var(--sub)}.ans blockquote b{color:var(--purple-fg)}
+
+/* 윈도우: 캐릭터를 마우스로 누르면 파란 테두리가 남던 것 (하림 사진 2026-12-08) */
+#me:focus,#me:focus-visible{outline:none}
+
+/* 일정 보기 [오늘]: 글자가 칸 밖으로 나가지 않게 폭을 글자에 맞추고, 오늘 일정 토글과 같은 강조 색 (하림 요청 2026-12-22) */
+[data-view=list] .nav .tod{width:auto;padding:0 12px;background:var(--carrot-bg);color:var(--carrot-fg);font-weight:700}
+[data-view=list] .nav .tod:hover{background:light-dark(#ffe8db,#4b291c)}
+
+/* ── 열었을 때 배치 (하림 결정 2026-12-23) ──
+   캐릭터 위에 말풍선(인사·오늘 일정·바둑판 메뉴). 바둑판에서 고른 화면은 그 왼쪽 창에 (폭 300px). 창이 떠 있어도 말풍선은 그대로.
+   닫혀 있을 때는 index.html의 배치(캐릭터만) 그대로 */
+body[data-open] .dock{display:grid;grid-template-columns:300px 260px;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"panel say" "panel me";gap:10px 12px;align-items:end;justify-content:center}
+body[data-open] .pet{display:contents}
+body[data-open] .panel{grid-area:panel;align-self:end;width:300px}
+body[data-open] .say{grid-area:say;width:260px;padding:14px;justify-self:center}
+/* 알림 말풍선은 글자만큼만 (오른쪽 빈자리 없이) */
+body[data-open] .say.only-alert{width:fit-content;max-width:260px}
+.room p{margin:0}.room .note{margin-top:4px}.room .tog{width:auto;padding-right:10px}
+/* 캐릭터 설정: 말풍선 오른쪽 위 톱니바퀴 */
+.say .gear{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:10px;background:none;display:grid;place-items:center;color:var(--sub)}
+.say .gear:hover,.say .gear[aria-pressed=true]{background:var(--fill);color:var(--ink)}
+.say .gear .ico{width:18px;height:18px;stroke-width:1.8}
+.say .gear.notion{right:42px}
+.say>p.hi{padding-right:70px}
+body[data-open] #me{grid-area:me;justify-self:center}
+/* 화면 왼쪽에 자리가 없으면 창을 오른쪽에 */
+body[data-open][data-side=right] .dock{grid-template-columns:260px 300px;grid-template-areas:"say panel" "me panel"}
+/* 칸 폭도 함께 바꿔야 함: 예전엔 [300][260] 그대로여서 오른쪽 창이 260칸에 들어가 잘렸음 (하림 사진 2026-12-28) */
+/* 캐릭터가 화면 위쪽이면 말풍선을 캐릭터 아래로 */
+body[data-open][data-vert=down] .dock{grid-template-rows:auto minmax(0,1fr);grid-template-areas:"panel me" "panel say";align-items:start}
+body[data-open][data-vert=down][data-side=right] .dock{grid-template-areas:"me panel" "say panel"}
+body[data-open][data-vert=down] .panel{align-self:start}
+
+/* 말풍선 꼬리: 캐릭터 쪽(아래, 아래로 펼칠 땐 위) 가운데. 화면 끝에서 캐릭터를 옮긴 만큼 따라감 */
+body[data-open] .say::after{left:calc(50% + var(--shift,0px));margin-left:-10px}
+
+/* 말풍선 안 */
+.say>p{font-size:16px;line-height:22px;text-align:left}
+.say .tog{min-height:36px;margin-top:8px;padding:0 12px;font-size:14px;border-radius:10px}
+.say .tog svg{width:16px}
+.say .evs li{padding:8px 10px;font-size:13px;line-height:18px}
+.say .evs b{font-size:12px;line-height:16px}
+.say .note{font-size:12px;line-height:17px}
+.say .now{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:12px 0 2px;font-size:13px;line-height:18px;color:var(--sub)}
+.say .now b{color:var(--ink);font-size:14px}
+/* 바둑판 메뉴 */
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:4px -8px -6px}
+.tile{background:none;border-radius:12px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:16px;text-align:center}
+.tile:hover{background:var(--fill)}
+.tile[aria-pressed=true]{background:var(--fill);box-shadow:inset 0 0 0 2px var(--carrot-mid)}
+.tile i{width:34px;height:34px;border-radius:11px;display:grid;place-items:center}
+.tile i .ico{width:20px;height:20px}
+.tile small{font-size:11px;line-height:14px;color:var(--sub);font-weight:400}
+/* 오늘 일정이 많아도 말풍선이 너무 길어지지 않게 */
+.say .evs{max-height:220px;overflow:auto}

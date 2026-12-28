@@ -1,0 +1,15 @@
+/* 휴대폰용 웹 페이지 모양 (바탕화면 앱의 look.css·team.css 위에 덮어씀). 캐릭터·말풍선·창을 위에서 아래로 한 줄로 */
+html,body{height:auto;min-height:100%;overflow:auto;background:var(--base)}
+.dock{position:static;inset:auto;padding:12px 12px 40px;min-height:100vh;box-sizing:border-box}
+body:not([data-open]) .dock{display:flex;align-items:center;justify-content:center}
+body[data-open] .dock{display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:12px}
+body[data-open] .pet{display:contents}
+body[data-open] #me{order:0;align-self:center;translate:none}
+body[data-open] .say{order:1;width:100%!important;max-width:520px;margin:0;align-self:center;box-sizing:border-box}
+/* 창은 글자 폭을 따라 줄지 않게(container-type 때문에) 폭을 100%로 */
+body[data-open] .panel{order:2;width:100%!important;max-width:520px;margin:0;align-self:center;max-height:none;overflow:visible;box-sizing:border-box}
+.say::after,body[data-open] .say::after{display:none}
+.say .evs{max-height:none}
+/* 컴퓨터 앱에만 있는 것: 캐릭터 그림 바꾸기, 단축키 안내 */
+[data-view=set] .f:nth-of-type(3),[data-view=set]>.note:last-child{display:none}
+.in,textarea.in{font-size:16px} /* 아이폰이 글자 칸을 누를 때 화면을 키우지 않게 */
