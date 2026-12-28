@@ -8,6 +8,7 @@ import { makeTitle } from '../src/calendar.js';
 import { roomAlerts, cardDeadline } from '../src/alerts.js';
 import { statusOf, picState, reportRows, mergeMine, whoOf, moveRow } from '../src/team.js';
 import { ask } from '../src/rules.js';
+import { ewRange, halfHours, hLabel } from '../src/ew.js';
 
 const pet = window.pet;
 const $ = q => document.querySelector(q);
@@ -75,7 +76,9 @@ const V = {
     const res = !r ? '' : r.answer ? `<div class="ans"><p>${esc(r.answer)}</p><small>근거: 팀 헌법 ${esc(r.src)}</small></div>`
       : r.clauses ? `<div class="ans"><p>딱 맞는 답은 없지만, 관련 있어 보이는 조항이에요.</p>${r.clauses.map(c => `<blockquote><b>${esc(c.src)}</b> ${esc(c.text)}</blockquote>`).join('')}</div>`
       : '<div class="ans"><p>팀 헌법에서 찾지 못했어요. 다른 말로 물어보거나, 팀 회의나 팀즈방에서 물어봐 주세요.</p></div>';
-    return head('팀 규칙') + `<div class="f ask"><label for="ask">무엇이 궁금하세요?</label><div class="q"><input class="in" id="ask" value="${esc(draft.q || '')}" placeholder="ex. 회식비 얼마까지 쓸 수 있어?"><button class="go" data-do="ask">물어보기</button></div><div class="chips">${EX.map(x => `<button type="button" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>${res}<p class="note">비즈니스 임팩트 5팀 헌법에서 찾아 답해요.</p>`;
+    const top = `<div class="head sm"><h1>팀 규칙</h1><div class="seg" role="group" aria-label="팀 규칙 EW 계산">${[['ask', '규칙'], ['ew', 'EW 계산']].map(([v, l]) => `<button data-rt="${v}" aria-pressed="${draft.tab === v}">${l}</button>`).join('')}</div><button class="x" data-go="closed" aria-label="닫기">${ic('x')}</button></div>`;
+    if (draft.tab === 'ew') return top + `<div class="two">${timeF('출근', 'es', draft.es).replace('data-in="es"', 'data-ew="es"')}${timeF('퇴근', 'ee', draft.ee).replace('data-in="ee"', 'data-ew="ee"')}</div><div class="two"><div class="f"><label for="er">휴게시간</label>${hourPick('er', 'data-ew="er"', 12, draft.er)}</div><div class="f"><label for="ex">주말 추가 근무</label>${hourPick('ex', 'data-ew="ex"', 16, draft.ex)}</div></div><div class="f"><span class="lab">점심시간 없이 근무했나요?</span>${chips('ewNL', [['', '아니요'], ['1', '점없근']], draft.ewNL)}</div><div id="ewOut">${ewOut()}</div><p class="note">${draft.fromRec ? '오늘 출퇴근 보고 값으로 채워 두었어요. ' : ''}주말에 더 일한 시간을 금요일 근무로 올릴 때는 '주말 추가 근무'를 골라 주세요.</p>`;
+    return top + `<div class="f ask"><label for="ask">무엇이 궁금하세요?</label><div class="q"><input class="in" id="ask" value="${esc(draft.q || '')}" placeholder="ex. 회식비 얼마까지 쓸 수 있어?"><button class="go" data-do="ask">물어보기</button></div><div class="chips">${EX.map(x => `<button type="button" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>${res}<p class="note">비즈니스 임팩트 5팀 헌법에서 찾아 답해요.</p>`;
   },
   team() {
     const S = teamSt, h = head('팀원 확인');
@@ -111,7 +114,7 @@ const V = {
   out() {
     const r = rec();
     return workHead() + (r ? '' : `<div class="f"><span class="lab">오늘 출근 기록이 없어요. 어디서 일했나요?</span>${chips('mode', modes, draft.mode)}</div>${timeF('출근 시각', 'start', draft.start)}`) + timeF('퇴근 시각', 'time', draft.time)
-      + `<div class="f"><span class="lab">휴게시간</span>${restChips()}${draft.restOther ? `<label class="more" for="rest"><input class="in" type="number" id="rest" data-in="rest" min="0" max="12" step="0.5" value="${draft.rest}"> 시간 (0.5 단위, 12시간까지)</label>` : ''}</div><div class="f"><span class="lab">점심시간 없이 근무했나요?</span>${chips('noLunch', [['', '아니요'], ['1', '점없근']], draft.noLunch)}</div>`
+      + `<details class="extra" id="extra"${draft.extraOpen || draft.rest || draft.noLunch ? ' open' : ''}><summary>휴게시간·점없근 <small id="exSum">${extraSum()}</small></summary><div class="f"><label for="rest">휴게시간</label>${hourPick('rest', 'data-in="rest"', 12, draft.rest)}</div><div class="f"><span class="lab">점심시간 없이 근무했나요?</span>${chips('noLunch', [['', '아니요'], ['1', '점없근']], draft.noLunch)}</div></details>`
       + draft.next.map((n, i) => `<div class="day"><div class="f"><label for="nd${i}">${i ? '그다음' : '다음'} 근무일 ${md(n.date)}</label><input class="in" type="date" id="nd${i}" data-n="${i}" data-k="date" value="${n.date}"></div><div class="f">${chips('n' + i, [...modes, ['off', '연차']], n.mode)}</div>${n.mode === 'off' ? '' : `<div class="f"><label for="nt${i}">시작 시각</label><input class="in" id="nt${i}" type="time" data-n="${i}" data-k="time" value="${n.time}"></div>`}${n.mode === 'out' ? `<div class="f"><label for="np${i}">어디로 가나요?</label><input class="in" id="np${i}" data-n="${i}" data-k="place" value="${esc(n.place || '')}" placeholder="코웨이 본사"></div>` : ''}</div>`).join('')
       + msgBox();
   },
@@ -131,9 +134,17 @@ const prev = () => { const t = makeTitle(evOf(draft)); return t ? '캘린더 제
 const showPrev = () => { const el = $('#prev'); if (el) el.innerHTML = prev(); document.querySelectorAll('[data-person]').forEach(b => b.setAttribute('aria-pressed', draft.people.includes(b.dataset.person))); };
 // 한 줄에서 찾은 사람 + 손으로 켠 사람 - 손으로 끈 사람
 const mergePeople = found => { draft.people = TEAM.map(p => p.label).filter(l => (found.includes(l) || draft.on.includes(l)) && !draft.off.includes(l)); };
-// 휴게시간 버튼. [기타]를 누르면 숫자 칸이 나온다 (하림 요청 2026-12-23)
-const RESTS = [0, .5, 1, 1.5, 2];
-const restChips = () => `<div class="chips" role="group">${RESTS.map(v => `<button type="button" data-set="rest" data-v="${v}" aria-pressed="${!draft.restOther && draft.rest === v}">${v ? v + 'h' : '없음'}</button>`).join('')}<button type="button" data-set="rest" data-v="etc" aria-pressed="${!!draft.restOther}">기타</button></div>`;
+// 휴게시간은 누르면 목록이 열리는 칸 하나 (없음 ~ 12h, 0.5 단위). 퇴근 보고에서는 '휴게시간·점없근' 접기 안에 (하림 요청 2026-12-28)
+const hourPick = (id, attr, max, val) => `<select class="in" id="${id}" ${attr}>${halfHours(max).map(v => `<option value="${v}"${v === +val ? ' selected' : ''}>${hLabel(v)}</option>`).join('')}</select>`;
+const extraSum = () => [draft.rest ? draft.rest + 'h 휴게' : '', draft.noLunch ? '점없근' : ''].filter(Boolean).join(' · ') || '특별한 경우만 열어 주세요';
+// EW 계산 (팀 규칙 칸 안, 하림 요청 2026-12-28)
+const ewOut = () => {
+  const r = ewRange({ start: draft.es, end: draft.ee, rest: +draft.er, noLunch: !!draft.ewNL, extra: +draft.ex });
+  if (!r) return '<p class="note">출근·퇴근 시각을 넣어 주세요.</p>';
+  if (r.bad) return '<p class="note" role="alert">끝 시각이 출근보다 앞이에요. 휴게시간이나 퇴근 시각을 확인해 주세요.</p>';
+  const how = [draft.ee, draft.ewNL ? '+ 점없근 1h' : '', +draft.er ? `− 휴게 ${+draft.er}h` : '', +draft.ex ? `+ 주말 ${+draft.ex}h` : ''].filter(Boolean).join(' ');
+  return `<div class="ew"><small>EW에 적을 근무 시간</small><b>${r.start} ~ ${r.nextDay ? '다음 날 ' : ''}${r.end}</b>${how !== draft.ee ? `<small>${esc(how)} = ${r.end}</small>` : ''}</div>`;
+};
 const msg = () => {
   const r = rec();
   return view === 'in' ? startMsg({ ...draft, date: today() })
@@ -266,7 +277,7 @@ async function go(v) {
   // 예전 '메뉴' 화면은 이제 말풍선의 바둑판 (2026-12-23)
   if (v === 'menu') v = 'bubble';
   if (v === 'team' && !meLabel) v = 'bubble';
-  if (v === 'rules' && view !== 'rules') draft = { q: '', res: null };
+  if (v === 'rules' && view !== 'rules') { const r = rec(); draft = { q: '', res: null, tab: 'ask', es: r?.time || '09:00', ee: r?.end || '18:00', er: r?.rest || 0, ewNL: r?.noLunch ? '1' : '', ex: 0, fromRec: !!r?.end }; }
   if (v === 'team') { teamSt = { reports: null, error: '' }; loadTeam(); }
   if (view === 'alert') alertEv = null;
   const opening = view === 'closed' || view === 'alert';
@@ -286,7 +297,7 @@ async function go(v) {
   } else { view = v; render(); }
   $('#panel').scrollTop = 0;
   if (v === 'add') $('#line')?.focus();
-  if (v === 'rules') $('#ask')?.focus();
+  if (v === 'rules' && draft.tab !== 'ew') $('#ask')?.focus();
   if (opening && v !== 'alert') loadToday();
   // 누구인지는 10분에 한 번만 다시 확인 (팀원 표가 바뀌었을 때를 위해)
   if (opening && v !== 'alert' && calSt.loggedIn && performance.now() - identifiedAt > 10 * 60 * 1000) identify();
@@ -453,6 +464,7 @@ $('#panel').addEventListener('click', e => {
     if (D.q) draft.q = D.q; else draft.q = $('#ask').value;
     draft.res = ask(draft.q); render(); $('#ask')?.focus();
   }
+  else if (D.rt) { draft.tab = D.rt; render(); if (D.rt === 'ask') $('#ask')?.focus(); }
   else if (D.do === 'skip') { skipLogin = true; const next = afterLogin === 'add' || afterLogin === 'list' ? 'bubble' : afterLogin; afterLogin = 'bubble'; go(next || 'bubble'); }
   else if (D.person) {
     const l = D.person, on = !draft.people.includes(l);
@@ -493,13 +505,12 @@ $('#panel').addEventListener('click', e => {
     const k = D.set, v = D.v;
     if (view === 'set') { prefs[k] = +v; applyPrefs(); pet.setPrefs(prefs); }
     else if (/^n\d/.test(k)) { draft.next[+k.slice(1)].mode = v; planNext(); }
-    else if (k === 'rest') { draft.restOther = v === 'etc'; if (v !== 'etc') draft.rest = +v; }
     else { draft[k] = v; if (k === 'type' && v === '연차' && !draft.title) draft.title = '연차'; }
     const y = $('#panel').scrollTop; render(); $('#panel').scrollTop = y;
-    if (k === 'rest' && v === 'etc') $('#rest')?.select();
-    else $('#panel').querySelector(`[data-set="${k}"][data-v="${v}"]`)?.focus({ preventScroll: true });
+    $('#panel').querySelector(`[data-set="${k}"][data-v="${v}"]`)?.focus({ preventScroll: true });
   }
 });
+$('#panel').addEventListener('toggle', e => { if (e.target.id === 'extra') draft.extraOpen = e.target.open; }, true);
 // 팀원 확인: 내 캐릭터 끌어다 놓기
 $('#panel').addEventListener('dragstart', e => { if (!e.target.closest?.('[data-me]')) return; e.dataTransfer.setData('text/plain', 'me'); e.dataTransfer.effectAllowed = 'move'; document.body.classList.add('moving'); });
 $('#panel').addEventListener('dragend', () => { document.body.classList.remove('moving'); document.querySelectorAll('.grp.over').forEach(g => g.classList.remove('over')); });
@@ -515,6 +526,7 @@ $('#panel').addEventListener('input', e => {
   if (t.id === 'msg') return;
   if (t.id === 'ask') { draft.q = t.value; return; }
   if (t.id === 'mvPlace') { teamSt.place = t.value; return; }
+  if (D.ew) { if (!t.value && (D.ew === 'es' || D.ew === 'ee')) return; draft[D.ew] = t.value; $('#ewOut').innerHTML = ewOut(); return; }
   if (t.id === 'line') {
     const f = findPeople(t.value, TEAM), r = parse(f.rest, today());
     if (draft.base && r.date === today() && !/오늘/.test(t.value)) r.date = draft.base;
@@ -534,6 +546,7 @@ $('#panel').addEventListener('input', e => {
     const v = Math.round(parseFloat(t.value) * 2) / 2;
     if (!(v >= 0 && v <= 12)) return;
     draft.rest = v;
+    if ($('#exSum')) $('#exSum').textContent = extraSum();
   }
   else if (D.in) {
     if (!t.value && D.in !== 'place') return;
