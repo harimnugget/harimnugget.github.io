@@ -36,9 +36,15 @@ const rec = () => data.records[today()] || null;
 let events = [], evOpen = false, cal = 'month', calDay = today(), editing = null, delAsk = null, afterLogin = 'bubble';
 const calSt = { loggedIn: false, loading: 0, error: '' };
 // 그날 일정: 여러 날 일정은 기간 안의 모든 날에. 종일 먼저, 그다음 시각 순
-// 일정 보기의 보기 설정: 팀 캘린더·개인 캘린더·같이 보기 (하림 요청 2026-12-28, 처음엔 팀. 고른 값은 기억)
-let calSrc = localStorage.getItem('bi5-calsrc') || 'team';
-const vevs = k => evs(k).filter(e => calSrc === 'both' || (calSrc === 'mine') === !!e.mine);
+// 보기 설정 (하림 요청 2026-12-28): 오늘 일정에 보일 캘린더, 일정 보기를 열 때의 캘린더·월간/주간. '설정' 화면에서 고르고 이 컴퓨터(브라우저)에 기억
+const VS = { today: ['bi5-today', 'team'], list: ['bi5-calsrc', 'team'], cal: ['bi5-calview', 'month'] };
+const vs = Object.fromEntries(Object.entries(VS).map(([k, [n, d]]) => [k, localStorage.getItem(n) || d]));
+const setVs = (k, v) => { vs[k] = v; localStorage.setItem(VS[k][0], v); };
+const bySrc = (src, list) => list.filter(e => src === 'both' || (src === 'mine') === !!e.mine);
+// 일정 보기의 '오늘' 옆 칸은 이번에 보는 동안만 바꿈. 다음에 열면 설정값으로
+let calSrc = vs.list;
+const vevs = k => bySrc(calSrc, evs(k));
+const tevs = () => bySrc(vs.today, evs(today()));
 const evs = k => events.filter(e => e.date <= k && k <= (e.endDate || e.date)).sort((a, b) => (a.date < k ? '' : a.time).localeCompare(b.date < k ? '' : b.time));
 // 시각 표시: '15:00', '15:00~17:00', 여러 날이면 '12/12(토) 15:00 ~ 12/13(일) 11:00'
 const when = e => e.endDate ? `${md(e.date)}${e.time ? ' ' + e.time : ''} ~ ${md(e.endDate)}${e.endTime ? ' ' + e.endTime : ''}` : e.time ? e.time + (e.endTime ? '~' + e.endTime : '') : '종일';
@@ -123,8 +129,9 @@ const V = {
   },
   set() {
     const k = info.mac ? '⌘⌥⇧' : 'Ctrl+Alt+Shift+';
-    return head('캐릭터 설정') + `<div class="f"><span class="lab">캐릭터 크기</span>${chips('size', SIZES.map(v => [v, SIZE_LABEL[v]]), prefs.size)}</div><div class="f"><span class="lab">진하기</span>${chips('opacity', OPACITIES.map(o => [o, o + '%']), prefs.opacity)}</div>`
-      + `<div class="f"><span class="lab">캐릭터 그림</span><div class="btns"><button data-do="pick">이미지 고르기</button>${info.image ? `<button data-do="unpick">${myPic() ? '내 캐릭터로' : '기본 그림으로'}</button>` : ''}</div><p class="note">배경이 투명한 PNG나 GIF가 가장 자연스러워요. 움직이는 GIF도 돼요. 10MB 이하.</p><p class="note" id="err" role="alert"></p></div>`
+    const SRC = [['team', '팀 캘린더'], ['mine', '개인 캘린더'], ['both', '같이 보기']];
+    return head('설정') + (calSt.loggedIn ? `<div class="f"><span class="lab">오늘 일정에 보일 일정</span>${chips('vsToday', SRC, vs.today)}</div><div class="f"><span class="lab">일정 보기를 열 때</span>${chips('vsList', SRC, vs.list)}${chips('vsCal', [['month', '월간'], ['week', '주간']], vs.cal)}</div>` : '') + `<div class="f"><span class="lab">캐릭터 크기</span>${chips('size', SIZES.map(v => [v, SIZE_LABEL[v]]), prefs.size)}</div><div class="f"><span class="lab">진하기</span>${chips('opacity', OPACITIES.map(o => [o, o + '%']), prefs.opacity)}</div>`
+      + `<div class="f pic"><span class="lab">캐릭터 그림</span><div class="btns"><button data-do="pick">이미지 고르기</button>${info.image ? `<button data-do="unpick">${myPic() ? '내 캐릭터로' : '기본 그림으로'}</button>` : ''}</div><p class="note">배경이 투명한 PNG나 GIF가 가장 자연스러워요. 움직이는 GIF도 돼요. 10MB 이하.</p><p class="note" id="err" role="alert"></p></div>`
       + `<div class="f"><span class="lab">구글 로그인</span>${calSt.loggedIn ? `<div class="btns"><button data-do="logout">로그아웃</button></div><p class="note">${meLabel ? esc(meLabel) + '(으)로 ' : ''}로그인돼 있어요. 다른 지메일로 바꾸려면 로그아웃한 뒤 다시 로그인해 주세요.</p>` : '<div class="btns"><button data-go="login">로그인하기</button></div>'}</div>`
       + (info.shortcuts ? `<p class="note">단축키: 숨기기 <kbd>${k}↓</kbd> · 보이기 <kbd>${k}↑</kbd></p>` : `<p class="note">단축키를 쓸 수 없어요: 다른 앱이 이미 ${k}↓ 또는 ${k}↑를 사용 중이에요. 숨기기와 보이기는 메뉴에서 할 수 있어요.</p>`);
   },
@@ -196,14 +203,14 @@ const tileOf = v => v === 'in' || v === 'out' ? 'work' : v;
 function menuBox() {
   const r = rec(), d = T();
   const st = !r ? '아직 출근 전이에요' : r.end ? r.end + ' 퇴근 기록했어요' : r.time + '부터 ' + { home: '재택근무', office: '사무실 근무', out: '외부 근무' }[(r.now || r).mode] + ' 중';
-  const sub = { list: calSt.loggedIn && evs(today()).length ? '오늘 ' + evs(today()).length + '건' : '' };
+  const sub = { list: calSt.loggedIn && tevs().length ? '오늘 ' + tevs().length + '건' : '' };
   const tiles = TILES.filter(([k]) => k !== 'team' || meLabel).map(([k, c, l]) => `<button class="tile" data-tile="${k}" aria-pressed="${tileOf(view) === k}"><i class="t-${c}">${ic(k === 'work' ? (rec() && !rec().end ? 'out' : 'in') : k)}</i>${l}${sub[k] ? `<small>${sub[k]}</small>` : ''}</button>`).join('');
   return `<p class="now">${md(today())} ${pad(d.getHours())}:${pad(d.getMinutes())} <b>${st}</b></p><div class="tiles">${tiles}</div>${whoErr ? `<p class="note" role="alert">${esc(whoErr)}</p>` : ''}`;
 }
 // 말풍선 아래 오늘 일정
 function today_() {
   if (!calSt.loggedIn) return '<p class="note">구글 캘린더를 연결하면 오늘 일정이 보여요</p><button class="tog login" data-go="login">구글 캘린더 연결하기</button>';
-  const e = evs(today());
+  const e = tevs();
   if (calSt.error) return `<p class="note">${esc(calSt.error)}</p>`;
   if (calSt.loading && !e.length) return '<p class="note">오늘 일정을 불러오는 중이에요</p>';
   // 연차는 한 줄로 묶어 맨 아래에 이름만 (하림 요청 2026-12-28: 연차가 많으면 목록이 너무 길어짐)
@@ -221,7 +228,7 @@ function renderKeep() {
   if (view === 'add' || view === 'in' || view === 'out' || view === 'login' || view === 'rules' || (view === 'team' && teamSt.askOut)) { $('#say').innerHTML = render.sayOnly(); return; }
   const y = $('#panel').scrollTop; render(); $('#panel').scrollTop = y;
 }
-render.sayOnly = () => alertBox() + `<button class="gear notion" data-notion aria-label="팀 노션 열기" title="팀 노션">${ic('notion')}</button><button class="gear" data-tile="set" aria-pressed="${view === 'set'}" aria-label="캐릭터 설정">${ic('gear')}</button><p class="hi">${esc(hi())}</p>` + today_() + menuBox();
+render.sayOnly = () => alertBox() + `<button class="gear notion" data-notion aria-label="팀 노션 열기" title="팀 노션">${ic('notion')}</button><button class="gear" data-tile="set" aria-pressed="${view === 'set'}" aria-label="설정" title="설정">${ic('gear')}</button><p class="hi">${esc(hi())}</p>` + today_() + menuBox();
 
 // ── 회의실 알림: 위치에 'n층'이 있는 일정, 시작 10분 전 ~ 시작 15분 뒤 ──
 // 체크된 사람(없으면 기록한 사람)에게만. 오늘 일정은 5분마다 새로 읽고, 30초마다 확인
@@ -291,7 +298,7 @@ async function go(v) {
   if ((v === 'add' || v === 'list') && !calSt.loggedIn) { afterLogin = v; v = 'login'; }
   if (v !== 'add') editing = null;
   else if (!editing) draft = { line: '', title: '', loc: '', date: today(), endDate: '', time: '', endTime: '', type: '기타', people: [], on: [], off: [], cal: 'team' };
-  if (v === 'list' && view !== 'list') { calDay = today(); delAsk = null; }
+  if (v === 'list' && view !== 'list') { calDay = today(); delAsk = null; calSrc = vs.list; cal = vs.cal; }
   if (opening) {
     changedAt = performance.now();
     await resizing(async () => {
@@ -508,7 +515,8 @@ $('#panel').addEventListener('click', e => {
   else if (D.do === 'unpick') pet.resetImage().then(() => { info.image = null; applyPrefs(); render(); });
   else if (D.set) {
     const k = D.set, v = D.v;
-    if (view === 'set') { prefs[k] = +v; applyPrefs(); pet.setPrefs(prefs); }
+    if (view === 'set' && k.startsWith('vs')) { setVs({ vsToday: 'today', vsList: 'list', vsCal: 'cal' }[k], v); }
+    else if (view === 'set') { prefs[k] = +v; applyPrefs(); pet.setPrefs(prefs); }
     else if (/^n\d/.test(k)) { draft.next[+k.slice(1)].mode = v; planNext(); }
     else { draft[k] = v; if (k === 'type' && v === '연차' && !draft.title) draft.title = '연차'; }
     const y = $('#panel').scrollTop; render(); $('#panel').scrollTop = y;
@@ -531,7 +539,7 @@ $('#panel').addEventListener('input', e => {
   if (t.id === 'msg') return;
   if (t.id === 'ask') { draft.q = t.value; return; }
   if (t.id === 'mvPlace') { teamSt.place = t.value; return; }
-  if (t.id === 'src') { calSrc = t.value; localStorage.setItem('bi5-calsrc', calSrc); renderKeep(); return; }
+  if (t.id === 'src') { calSrc = t.value; renderKeep(); return; }
   if (D.ew) { if (!t.value && (D.ew === 'es' || D.ew === 'ee')) return; draft[D.ew] = t.value; $('#ewOut').innerHTML = ewOut(); return; }
   if (t.id === 'line') {
     const f = findPeople(t.value, TEAM), r = parse(f.rest, today());

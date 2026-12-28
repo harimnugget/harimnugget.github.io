@@ -145,3 +145,4 @@ select.in{width:100%;cursor:pointer}
 #me.wait::before{content:"";position:absolute;inset:14%;background:var(--ink);-webkit-mask:url(../assets/spinner.svg) center/contain no-repeat;mask:url(../assets/spinner.svg) center/contain no-repeat;animation:me-spin 1s steps(12) infinite}
 @keyframes me-spin{to{rotate:360deg}}
 @media (prefers-reduced-motion:reduce){#me.wait::before{animation-duration:3s}}
+.f>.chips+.chips{margin-top:6px}
